@@ -18,15 +18,38 @@ namespace Search
 
         public List<DirectoryList> Search(IEnumerable<string> searchTerms)
         {
-            var list = new List<DirectoryList>();
-            var subFolders = GetSubFolderList(GetFolderList(_rootDirectory));
+            var searchResults = new List<DirectoryList>();
+            if (searchTerms.Count() == 1)
+            {
+                var list = new List<DirectoryList>();
+                var subFolders = GetSubFolderList(GetFolderList(_rootDirectory));
 
-            GetDirectoryList(subFolders, list);
+                GetDirectoryList(subFolders, list);
 
-            var searchResults = list.Where(item =>
-                searchTerms.Any(arg => item.Folder.Contains(arg, StringComparison.OrdinalIgnoreCase)))
-                .OrderByDescending(item => item.CreateDate)
-                .ToList();
+                searchResults = list.Where(item =>
+                    searchTerms.Any(arg => item.Folder.Contains(arg, StringComparison.OrdinalIgnoreCase)))
+                    .OrderByDescending(item => item.CreateDate)
+                    .ToList();
+
+            }
+            else if (searchTerms.Count() == 2)
+            {
+                var list = new List<DirectoryList>();
+                var subFolders = GetSubFolderList(GetFolderList(_rootDirectory));
+
+                GetDirectoryList(subFolders, list);
+
+                var dateTerm = searchTerms.ElementAt(1);
+                if (!string.IsNullOrEmpty(dateTerm))
+                {
+                    if (DateTime.TryParse(dateTerm, out DateTime searchDate))
+                    {
+                        searchResults = list.Where(item => item.CreateDate > DateOnly.FromDateTime(searchDate))
+                            .OrderByDescending(item => item.CreateDate)
+                            .ToList();
+                    }
+                }
+            }
 
             return searchResults;
         }

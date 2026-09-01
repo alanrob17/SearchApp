@@ -17,6 +17,10 @@ namespace Search
                 PrintUsage();
                 return 1;
             }
+            else
+            {
+                Console.WriteLine($"Searching for: {string.Join(", ", argList)}");
+            }
 
             var directorySearcher = new DirectorySearcher(@"G:\Training\");
             var searchResults = directorySearcher.Search(argList);
@@ -28,7 +32,7 @@ namespace Search
 
         private static void PrintUsage()
         {
-            Console.WriteLine("No search terms provided.");
+            Console.WriteLine("Usage: Search \n\t<folder_name> OR [-d <date>]");
         }
     }
 }

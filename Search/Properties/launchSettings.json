@@ -2,7 +2,7 @@
   "profiles": {
     "Search": {
       "commandName": "Project",
-      "commandLineArgs": "docker"
+      "commandLineArgs": "-d 01-01-2026"
     },
     "Container (Dockerfile)": {
       "commandName": "Docker"
