@@ -1,20 +1,97 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.Globalization;
+using Search.Models;
 
-namespace Search
+namespace Search;
+
+/// <summary>
+/// Parses command-line arguments into strongly typed <see cref="SearchOptions"/>.
+/// </summary>
+public static class ArgumentParser
 {
-    public static class ArgumentParser
+    private static readonly string[] SupportedDateFormats =
+    [
+        "yyyy-MM-dd",
+        "yyyy/M/d",
+        "d-M-yyyy",
+        "d/M/yyyy"
+    ];
+
+    public static ArgumentParseResult Parse(IReadOnlyList<string> args)
     {
-        public static IEnumerable<string> ParseArguments(IList<string> args)
+        ArgumentNullException.ThrowIfNull(args);
+
+        var searchTerms = new List<string>();
+        var seenTerms = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        DateOnly? createdAfter = null;
+        string? rootOverride = null;
+
+        for (int i = 0; i < args.Count; i++)
         {
-            if (args.Count == 1 && args[0].ToLowerInvariant().Contains("|"))
+            var arg = args[i];
+
+            if (arg is "-h" or "--help" or "-?")
             {
-                return args[0].Split('|');
+                return new ArgumentParseResult(null, ShowHelp: true);
             }
-            return args;
+
+            if (arg is "-d" or "--after")
+            {
+                if (i + 1 >= args.Count)
+                {
+                    return new ArgumentParseResult(
+                        null,
+                        ErrorMessage: "Missing date value for -d. Expected format: yyyy-MM-dd or dd-MM-yyyy.");
+                }
+
+                var dateValue = args[++i];
+                if (!DateOnly.TryParseExact(
+                    dateValue,
+                    SupportedDateFormats,
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.None,
+                    out var parsedDate))
+                {
+                    return new ArgumentParseResult(
+                        null,
+                        ErrorMessage: $"Invalid date '{dateValue}'. Expected format: yyyy-MM-dd or dd-MM-yyyy.");
+                }
+
+                createdAfter = parsedDate;
+                continue;
+            }
+
+            if (arg is "-r" or "--root")
+            {
+                if (i + 1 >= args.Count || string.IsNullOrWhiteSpace(args[i + 1]))
+                {
+                    return new ArgumentParseResult(
+                        null,
+                        ErrorMessage: "Missing directory path for -r/--root.");
+                }
+
+                rootOverride = args[++i].Trim();
+                continue;
+            }
+
+            if (arg.StartsWith('-'))
+            {
+                return new ArgumentParseResult(null, ErrorMessage: $"Unknown option '{arg}'.");
+            }
+
+            foreach (var term in arg.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (seenTerms.Add(term))
+                {
+                    searchTerms.Add(term);
+                }
+            }
         }
+
+        if (searchTerms.Count == 0 && createdAfter is null)
+        {
+            return new ArgumentParseResult(null, ShowHelp: true);
+        }
+
+        return new ArgumentParseResult(new SearchOptions(searchTerms, createdAfter, rootOverride));
     }
 }

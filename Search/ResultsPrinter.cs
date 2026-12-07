@@ -1,26 +1,28 @@
-﻿using Search.Models;
+﻿using System.Globalization;
+using Search.Models;
 
-namespace Search
+namespace Search;
+
+/// <summary>
+/// Formats and prints matched training projects.
+/// </summary>
+public static class ResultsPrinter
 {
-    public class ResultsPrinter
+    public static void Print(IReadOnlyList<TrainingProject> searchResults, TextWriter? output = null)
     {
-        public static void Print(List<DirectoryList> searchResults)
-        {
-            if (!searchResults.Any())
-            {
-                Console.WriteLine("No results found.");
-                return;
-            }
+        ArgumentNullException.ThrowIfNull(searchResults);
+        output ??= Console.Out;
 
-            foreach (var item in searchResults)
-            {
-                string currentDate = item.CreateDate.ToString();
-                if (currentDate.Length == 9)
-                {
-                    currentDate = $"0{currentDate}";
-                }
-                Console.WriteLine($"{currentDate} - {item.Folder}");
-            }
+        if (searchResults.Count == 0)
+        {
+            output.WriteLine("No results found.");
+            return;
+        }
+
+        foreach (var item in searchResults)
+        {
+            var formattedDate = item.CreateDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+            output.WriteLine($"{formattedDate} - [{item.Company}] {item.Name}");
         }
     }
 }

@@ -3,9 +3,6 @@
     "Search": {
       "commandName": "Project",
       "commandLineArgs": "-d 01-01-2026"
-    },
-    "Container (Dockerfile)": {
-      "commandName": "Docker"
     }
   }
 }
