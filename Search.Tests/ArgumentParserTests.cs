@@ -154,4 +154,21 @@ public sealed class ArgumentParserTests
         Assert.False(result.IsSuccess);
         Assert.Contains("Unknown option", result.ErrorMessage);
     }
+
+    [Fact]
+    public void Parse_RefreshAndNoCacheFlags_SetBooleanOptions()
+    {
+        var refreshResult = ArgumentParser.Parse(["Docker", "--refresh"]);
+        var noCacheResult = ArgumentParser.Parse(["--no-cache", "Docker", "-d", "2026-01-01"]);
+
+        Assert.True(refreshResult.IsSuccess);
+        Assert.True(refreshResult.Options!.RefreshCache);
+        Assert.False(refreshResult.Options.DisableCache);
+
+        Assert.True(noCacheResult.IsSuccess);
+        Assert.False(noCacheResult.Options!.RefreshCache);
+        Assert.True(noCacheResult.Options.DisableCache);
+        Assert.Equal(["Docker"], noCacheResult.Options.SearchTerms);
+        Assert.Equal(new DateOnly(2026, 1, 1), noCacheResult.Options.CreatedAfter);
+    }
 }

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Search.Models;
 
 /// <summary>
@@ -7,4 +9,8 @@ public sealed record TrainingProject(
     string Name,
     string Company,
     string FullPath,
-    DateOnly CreateDate);
+    DateTimeOffset CreatedUtc)
+{
+    [JsonIgnore]
+    public DateOnly CreateDate => DateOnly.FromDateTime(CreatedUtc.LocalDateTime);
+}

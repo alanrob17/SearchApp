@@ -144,4 +144,34 @@ public sealed class DirectorySearcherTests : IDisposable
 
         Assert.Throws<DirectoryNotFoundException>(() => searcher.Search(new SearchOptions(["Docker"])));
     }
+
+    [Fact]
+    public void Search_SameDayProjects_SortsByUtcCreationTimeDescending()
+    {
+        CreateProjectFolder("Acme", "Morning Course", new DateTime(2026, 4, 10, 8, 30, 0));
+        CreateProjectFolder("Acme", "Evening Course", new DateTime(2026, 4, 10, 20, 15, 0));
+
+        var searcher = new DirectorySearcher(_tempRoot);
+        var results = searcher.Search(new SearchOptions(["Course"]));
+
+        Assert.Equal(["Evening Course", "Morning Course"], results.Select(r => r.Name));
+    }
+
+    [Fact]
+    public void GetExclusiveAfterUtcCutoff_RespectsTimeZoneOffset()
+    {
+        var afterDate = new DateOnly(2026, 1, 10);
+        var plusEleven = TimeZoneInfo.CreateCustomTimeZone("UTC+11", TimeSpan.FromHours(11), "UTC+11", "UTC+11");
+        var minusFive = TimeZoneInfo.CreateCustomTimeZone("UTC-5", TimeSpan.FromHours(-5), "UTC-5", "UTC-5");
+
+        // 2026-01-11 00:00:00 +11:00 == 2026-01-10 13:00:00Z
+        Assert.Equal(
+            new DateTimeOffset(2026, 1, 10, 13, 0, 0, TimeSpan.Zero),
+            DirectorySearcher.GetExclusiveAfterUtcCutoff(afterDate, plusEleven));
+
+        // 2026-01-11 00:00:00 -05:00 == 2026-01-11 05:00:00Z
+        Assert.Equal(
+            new DateTimeOffset(2026, 1, 11, 5, 0, 0, TimeSpan.Zero),
+            DirectorySearcher.GetExclusiveAfterUtcCutoff(afterDate, minusFive));
+    }
 }

@@ -42,7 +42,11 @@ public static class Program
 
         try
         {
-            var directorySearcher = new DirectorySearcher(rootDirectory, config.ExcludedFolders);
+            var directorySearcher = new DirectorySearcher(
+                rootDirectory,
+                config.ExcludedFolders,
+                cacheEnabled: config.CacheEnabled && !options.DisableCache,
+                cacheDirectory: config.CacheDirectory);
             var searchResults = directorySearcher.Search(options);
             ResultsPrinter.Print(searchResults);
             return 0;
@@ -73,10 +77,12 @@ public static class Program
 
     private static void PrintUsage()
     {
-        Console.WriteLine("Usage: Search [<terms>] [-d|--after <date>] [-r|--root <path>] [-h|--help]");
+        Console.WriteLine("Usage: Search [<terms>] [-d|--after <date>] [-r|--root <path>] [--refresh] [--no-cache] [-h|--help]");
         Console.WriteLine("  <terms>              One or more search phrases separated by '|' (e.g. \"ASP.Net Core|Docker\")");
         Console.WriteLine("  -d, --after <date>   Filter projects created after <date> (yyyy-MM-dd, dd-MM-yyyy, dd/MM/yyyy)");
         Console.WriteLine("  -r, --root <path>    Override the root training directory from appsettings.json");
+        Console.WriteLine("  --refresh            Force a full rescan and rebuild the local search index cache");
+        Console.WriteLine("  --no-cache           Bypass the local search index cache for this run");
         Console.WriteLine("  -h, --help           Show this help message");
     }
 }

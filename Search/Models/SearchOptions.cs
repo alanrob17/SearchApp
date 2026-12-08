@@ -6,7 +6,9 @@ namespace Search.Models;
 public sealed record SearchOptions(
     IReadOnlyList<string> SearchTerms,
     DateOnly? CreatedAfter = null,
-    string? RootDirectoryOverride = null);
+    string? RootDirectoryOverride = null,
+    bool RefreshCache = false,
+    bool DisableCache = false);
 
 /// <summary>
 /// Result of parsing command-line arguments into <see cref="SearchOptions"/>.

@@ -84,4 +84,34 @@ public sealed class SearchConfigLoaderTests : IDisposable
 
         Assert.Throws<InvalidOperationException>(() => SearchConfigLoader.Load(configPath, _ => null));
     }
+
+    [Fact]
+    public void Load_CacheSettingsFromJsonAndEnvVars_OverrideDefaults()
+    {
+        var configPath = Path.Combine(_tempDir, "appsettings.json");
+        File.WriteAllText(configPath, """
+        {
+          "Search": {
+            "RootDirectory": "D:\\MyTraining",
+            "ExcludedFolders": ["Archive"],
+            "CacheEnabled": false,
+            "CacheDirectory": "D:\\CacheFromJson"
+          }
+        }
+        """);
+
+        var fromJson = SearchConfigLoader.Load(configPath, _ => null);
+        Assert.False(fromJson.CacheEnabled);
+        Assert.Equal(@"D:\CacheFromJson", fromJson.CacheDirectory);
+
+        var env = new Dictionary<string, string?>
+        {
+            ["SEARCH_CACHE_ENABLED"] = "1",
+            ["SEARCH_CACHE_DIRECTORY"] = @"E:\CacheFromEnv"
+        };
+
+        var fromEnv = SearchConfigLoader.Load(configPath, key => env.GetValueOrDefault(key));
+        Assert.True(fromEnv.CacheEnabled);
+        Assert.Equal(@"E:\CacheFromEnv", fromEnv.CacheDirectory);
+    }
 }

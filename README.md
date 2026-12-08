@@ -15,6 +15,8 @@ This searches for project directories matching any of the phrases separated by `
 - `<terms>`: One or more search phrases separated by `|` (use double quotes for phrases containing spaces).
 - `-d`, `--after <date>`: Return projects created after `<date>`. Accepted formats: `yyyy-MM-dd`, `dd-MM-yyyy`, `d/M/yyyy`, `yyyy/M/d`.
 - `-r`, `--root <path>`: Override the root directory configured in `appsettings.json`.
+- `--refresh`: Force a full rescan and rebuild the local incremental index cache.
+- `--no-cache`: Bypass the local incremental index cache and stream directly from disk.
 - `-h`, `--help`: Show usage instructions.
 
 ### Examples
@@ -31,9 +33,12 @@ Search "ASP.Net Core|Docker" -d 01-01-2026
 
 # Override the root training folder
 Search "Docker" -r D:\Training
+
+# Force rebuilding the local cache
+Search "Docker" --refresh
 ```
 
-## Configuration
+## Configuration & Caching
 
 Default settings live in `Search/appsettings.json`:
 
@@ -44,11 +49,17 @@ Default settings live in `Search/appsettings.json`:
     "ExcludedFolders": [
       "_Training_CleanUp",
       "Youtube"
-    ]
+    ],
+    "CacheEnabled": true,
+    "CacheDirectory": null
   }
 }
 ```
 
+When `CacheEnabled` is `true`, Search maintains a lightweight per-root index under `%LocalAppData%\SearchApp\` (or `CacheDirectory` if set). On subsequent searches, it checks each top-level company folder's `LastWriteTimeUtc` and only rescans company folders that changed, avoiding redundant project-level filesystem scans.
+
 You can also override settings via environment variables:
 - `SEARCH_ROOT_DIRECTORY`
 - `SEARCH_EXCLUDED_FOLDERS` (pipe-separated, e.g. `_Training_CleanUp|Youtube`)
+- `SEARCH_CACHE_ENABLED` (`true`/`false` or `1`/`0`)
+- `SEARCH_CACHE_DIRECTORY`

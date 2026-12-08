@@ -20,8 +20,16 @@ public sealed class ResultsPrinterTests
     {
         var results = new List<TrainingProject>
         {
-            new("Kubernetes", "Acme", @"G:\Training\Acme\Kubernetes", new DateOnly(2026, 12, 25)),
-            new("ASP.Net Core", "Pluralsight", @"G:\Training\Pluralsight\ASP.Net Core", new DateOnly(2026, 2, 5))
+            new(
+                "Kubernetes",
+                "Acme",
+                @"G:\Training\Acme\Kubernetes",
+                new DateTimeOffset(new DateTime(2026, 12, 25, 12, 0, 0, DateTimeKind.Local)).ToUniversalTime()),
+            new(
+                "ASP.Net Core",
+                "Pluralsight",
+                @"G:\Training\Pluralsight\ASP.Net Core",
+                new DateTimeOffset(new DateTime(2026, 2, 5, 12, 0, 0, DateTimeKind.Local)).ToUniversalTime())
         };
 
         using var writer = new StringWriter();

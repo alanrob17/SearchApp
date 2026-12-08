@@ -24,6 +24,8 @@ public static class ArgumentParser
         var seenTerms = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         DateOnly? createdAfter = null;
         string? rootOverride = null;
+        bool refreshCache = false;
+        bool disableCache = false;
 
         for (int i = 0; i < args.Count; i++)
         {
@@ -32,6 +34,18 @@ public static class ArgumentParser
             if (arg is "-h" or "--help" or "-?")
             {
                 return new ArgumentParseResult(null, ShowHelp: true);
+            }
+
+            if (arg is "--refresh")
+            {
+                refreshCache = true;
+                continue;
+            }
+
+            if (arg is "--no-cache")
+            {
+                disableCache = true;
+                continue;
             }
 
             if (arg is "-d" or "--after")
@@ -92,6 +106,7 @@ public static class ArgumentParser
             return new ArgumentParseResult(null, ShowHelp: true);
         }
 
-        return new ArgumentParseResult(new SearchOptions(searchTerms, createdAfter, rootOverride));
+        return new ArgumentParseResult(
+            new SearchOptions(searchTerms, createdAfter, rootOverride, refreshCache, disableCache));
     }
 }
