@@ -1,9 +1,9 @@
 # Search Application
 
-![.NET 9.0](https://img.shields.io/badge/.NET-9.0-512BD4?logo=dotnet&logoColor=white)
-![C# 13](https://img.shields.io/badge/C%23-13-239120?logo=csharp&logoColor=white)
-![xUnit](https://img.shields.io/badge/xUnit-2.9.3-512BD4)
-![Platform](https://img.shields.io/badge/Platform-Windows-0078D6?logo=windows&logoColor=white)
+![.NET 9.0](https://img.shields.io/static/v1?label=.NET&message=9.0&color=512BD4&logo=dotnet&logoColor=white&style=flat)
+![C# 13](https://img.shields.io/static/v1?label=C%23&message=13&color=239120&style=flat)
+![xUnit](https://img.shields.io/static/v1?label=xUnit&message=2.9.3&color=512BD4&style=flat)
+![Platform](https://img.shields.io/static/v1?label=Platform&message=Windows&color=0078D6&style=flat)
 
 This is a simple CLI application to search two-level training directories (`<Root>\<Company>\<Project>`) and list matching projects sorted from latest to oldest.
 
