@@ -62,9 +62,14 @@ public static class Program
     {
         var parts = new List<string>();
 
-        if (options.SearchTerms.Count > 0)
+        if (options.SearchTerms.Count == 1)
         {
-            parts.Add($"terms: {string.Join(", ", options.SearchTerms)}");
+            parts.Add($"term: {options.SearchTerms[0]}");
+        }
+        else if (options.SearchTerms.Count > 1)
+        {
+            var modeLabel = options.MatchMode == TermMatchMode.All ? "all" : "any";
+            parts.Add($"terms ({modeLabel}): {string.Join(", ", options.SearchTerms)}");
         }
 
         if (options.CreatedAfter is DateOnly afterDate)
@@ -77,8 +82,10 @@ public static class Program
 
     private static void PrintUsage()
     {
-        Console.WriteLine("Usage: Search [<terms>] [-d|--after <date>] [-r|--root <path>] [--refresh] [--no-cache] [-h|--help]");
-        Console.WriteLine("  <terms>              One or more search phrases separated by '|' (e.g. \"ASP.Net Core|Docker\")");
+        Console.WriteLine("Usage: Search [<terms>] [--all|--any] [-d|--after <date>] [-r|--root <path>] [--refresh] [--no-cache] [-h|--help]");
+        Console.WriteLine("  <terms>              One or more search phrases separated by '|' (e.g. \"Agentic|AI\")");
+        Console.WriteLine("  --all, --and         Match project names containing all terms (default)");
+        Console.WriteLine("  --any, --or          Match project names containing any of the terms");
         Console.WriteLine("  -d, --after <date>   Filter projects created after <date> (yyyy-MM-dd, dd-MM-yyyy, dd/MM/yyyy)");
         Console.WriteLine("  -r, --root <path>    Override the root training directory from appsettings.json");
         Console.WriteLine("  --refresh            Force a full rescan and rebuild the local search index cache");

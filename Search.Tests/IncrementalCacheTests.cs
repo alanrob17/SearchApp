@@ -195,4 +195,27 @@ public sealed class IncrementalCacheTests : IDisposable
         var match = Assert.Single(second.Projects);
         Assert.Equal("Docker Keep", match.Name);
     }
+
+    [Fact]
+    public void SearchWithStats_AllAndAnyMatchModes_ShareWarmCache()
+    {
+        CreateProjectFolder("Acme", "Agentic AI Systems", new DateTimeOffset(2026, 3, 1, 10, 0, 0, TimeSpan.Zero));
+        CreateProjectFolder("Acme", "Agentic Patterns", new DateTimeOffset(2026, 2, 1, 10, 0, 0, TimeSpan.Zero));
+        CreateProjectFolder("Beta", "AI Foundations", new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.Zero));
+
+        var searcher = CreateCachedSearcher();
+
+        var allResults = searcher.SearchWithStats(new SearchOptions(["Agentic", "AI"]));
+        Assert.Equal(2, allResults.Stats.CompaniesScanned);
+        Assert.Equal(0, allResults.Stats.CompaniesCached);
+        var allMatch = Assert.Single(allResults.Projects);
+        Assert.Equal("Agentic AI Systems", allMatch.Name);
+
+        var anyResults = searcher.SearchWithStats(new SearchOptions(["Agentic", "AI"], MatchMode: TermMatchMode.Any));
+        Assert.Equal(0, anyResults.Stats.CompaniesScanned);
+        Assert.Equal(2, anyResults.Stats.CompaniesCached);
+        Assert.Equal(
+            ["Agentic AI Systems", "Agentic Patterns", "AI Foundations"],
+            anyResults.Projects.Select(p => p.Name));
+    }
 }

@@ -1,3 +1,4 @@
+using Search.Models;
 using Xunit;
 
 namespace Search.Tests;
@@ -170,5 +171,42 @@ public sealed class ArgumentParserTests
         Assert.True(noCacheResult.Options.DisableCache);
         Assert.Equal(["Docker"], noCacheResult.Options.SearchTerms);
         Assert.Equal(new DateOnly(2026, 1, 1), noCacheResult.Options.CreatedAfter);
+    }
+
+    [Fact]
+    public void Parse_MultiTermDefault_UsesAllMatchMode()
+    {
+        var result = ArgumentParser.Parse(["Agentic|AI"]);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(["Agentic", "AI"], result.Options!.SearchTerms);
+        Assert.Equal(TermMatchMode.All, result.Options.MatchMode);
+    }
+
+    [Theory]
+    [InlineData("--any", TermMatchMode.Any)]
+    [InlineData("--or", TermMatchMode.Any)]
+    [InlineData("--all", TermMatchMode.All)]
+    [InlineData("--and", TermMatchMode.All)]
+    public void Parse_MatchModeFlags_SetMatchMode(string flag, TermMatchMode expectedMode)
+    {
+        var result = ArgumentParser.Parse(["Agentic|AI", flag, "-d", "2026-01-01"]);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(["Agentic", "AI"], result.Options!.SearchTerms);
+        Assert.Equal(expectedMode, result.Options.MatchMode);
+        Assert.Equal(new DateOnly(2026, 1, 1), result.Options.CreatedAfter);
+    }
+
+    [Theory]
+    [InlineData("--any", "--all")]
+    [InlineData("--or", "--and")]
+    [InlineData("--all", "--any")]
+    public void Parse_ConflictingMatchModeFlags_ReturnsError(string firstFlag, string secondFlag)
+    {
+        var result = ArgumentParser.Parse(["Agentic|AI", firstFlag, secondFlag]);
+
+        Assert.False(result.IsSuccess);
+        Assert.Contains("Cannot combine", result.ErrorMessage);
     }
 }

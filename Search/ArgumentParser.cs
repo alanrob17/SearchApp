@@ -26,6 +26,7 @@ public static class ArgumentParser
         string? rootOverride = null;
         bool refreshCache = false;
         bool disableCache = false;
+        TermMatchMode? matchMode = null;
 
         for (int i = 0; i < args.Count; i++)
         {
@@ -45,6 +46,32 @@ public static class ArgumentParser
             if (arg is "--no-cache")
             {
                 disableCache = true;
+                continue;
+            }
+
+            if (arg is "--any" or "--or")
+            {
+                if (matchMode == TermMatchMode.All)
+                {
+                    return new ArgumentParseResult(
+                        null,
+                        ErrorMessage: "Cannot combine --any/--or with --all/--and.");
+                }
+
+                matchMode = TermMatchMode.Any;
+                continue;
+            }
+
+            if (arg is "--all" or "--and")
+            {
+                if (matchMode == TermMatchMode.Any)
+                {
+                    return new ArgumentParseResult(
+                        null,
+                        ErrorMessage: "Cannot combine --any/--or with --all/--and.");
+                }
+
+                matchMode = TermMatchMode.All;
                 continue;
             }
 
@@ -107,6 +134,12 @@ public static class ArgumentParser
         }
 
         return new ArgumentParseResult(
-            new SearchOptions(searchTerms, createdAfter, rootOverride, refreshCache, disableCache));
+            new SearchOptions(
+                searchTerms,
+                createdAfter,
+                rootOverride,
+                refreshCache,
+                disableCache,
+                matchMode ?? TermMatchMode.All));
     }
 }

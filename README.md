@@ -5,14 +5,16 @@ This is a simple CLI application to search two-level training directories (`<Roo
 ## Usage
 
 ```bash
-Search "ASP.Net Core|Docker|Kubernetes"
+Search "Agentic|AI"
 ```
 
-This searches for project directories matching any of the phrases separated by `|` (case-insensitive).
+By default, multi-term searches match project directories containing **all** phrases separated by `|` in the same project name (case-insensitive). Pass `--any` (or `--or`) to match project directories containing **any** of the phrases across multiple projects.
 
 ### Options
 
 - `<terms>`: One or more search phrases separated by `|` (use double quotes for phrases containing spaces).
+- `--all`, `--and`: Match project names containing **all** search terms (default).
+- `--any`, `--or`: Match project names containing **any** of the search terms.
 - `-d`, `--after <date>`: Return projects created after `<date>`. Accepted formats: `yyyy-MM-dd`, `dd-MM-yyyy`, `d/M/yyyy`, `yyyy/M/d`.
 - `-r`, `--root <path>`: Override the root directory configured in `appsettings.json`.
 - `--refresh`: Force a full rescan and rebuild the local incremental index cache.
@@ -22,14 +24,20 @@ This searches for project directories matching any of the phrases separated by `
 ### Examples
 
 ```bash
-# Multi-term search
-Search "ASP.Net Core|Docker|Kubernetes"
+# Match projects containing ALL terms (default)
+Search "Agentic|AI"
+
+# Match projects containing ANY of the terms
+Search "Agentic|AI" --any
+
+# Explicit --all / --and
+Search "ASP.Net Core|Docker" --all
 
 # Projects created after a date
 Search -d 2026-01-01
 
 # Combine search terms with a date filter
-Search "ASP.Net Core|Docker" -d 01-01-2026
+Search "ASP.Net Core|Docker" --any -d 01-01-2026
 
 # Override the root training folder
 Search "Docker" -r D:\Training

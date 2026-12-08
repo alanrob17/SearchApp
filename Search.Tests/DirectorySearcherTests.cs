@@ -59,6 +59,22 @@ public sealed class DirectorySearcherTests : IDisposable
     }
 
     [Fact]
+    public void Search_MultipleTerms_DefaultMatchesAllTermsInSingleProject()
+    {
+        CreateProjectFolder("Acme", "Agentic Patterns", new DateTime(2026, 1, 10, 12, 0, 0));
+        CreateProjectFolder("Acme", "Generative AI", new DateTime(2026, 1, 15, 12, 0, 0));
+        CreateProjectFolder("Acme", "Agentic AI Workflows", new DateTime(2026, 2, 1, 12, 0, 0));
+        CreateProjectFolder("Beta", "Building AI Agentic Systems", new DateTime(2026, 3, 1, 12, 0, 0));
+
+        var searcher = new DirectorySearcher(_tempRoot);
+        var results = searcher.Search(new SearchOptions(["Agentic", "AI"]));
+
+        Assert.Equal(
+            ["Building AI Agentic Systems", "Agentic AI Workflows"],
+            results.Select(r => r.Name));
+    }
+
+    [Fact]
     public void Search_TwoAndThreeTerms_UsesOrSemantics()
     {
         CreateProjectFolder("Acme", "ASP.Net Core Microservices", new DateTime(2025, 1, 10, 12, 0, 0));
@@ -68,10 +84,10 @@ public sealed class DirectorySearcherTests : IDisposable
 
         var searcher = new DirectorySearcher(_tempRoot);
 
-        var twoTerms = searcher.Search(new SearchOptions(["ASP.Net Core", "Docker"]));
+        var twoTerms = searcher.Search(new SearchOptions(["ASP.Net Core", "Docker"], MatchMode: TermMatchMode.Any));
         Assert.Equal(["Docker Deep Dive", "ASP.Net Core Microservices"], twoTerms.Select(r => r.Name));
 
-        var threeTerms = searcher.Search(new SearchOptions(["ASP.Net Core", "Docker", "Kubernetes"]));
+        var threeTerms = searcher.Search(new SearchOptions(["ASP.Net Core", "Docker", "Kubernetes"], MatchMode: TermMatchMode.Any));
         Assert.Equal(
             ["Kubernetes in Practice", "Docker Deep Dive", "ASP.Net Core Microservices"],
             threeTerms.Select(r => r.Name));
@@ -95,15 +111,24 @@ public sealed class DirectorySearcherTests : IDisposable
     [Fact]
     public void Search_CombinedTermsAndCreatedAfter_AppliesBothFilters()
     {
-        CreateProjectFolder("Acme", "Docker Old", new DateTime(2025, 12, 1, 12, 0, 0));
-        CreateProjectFolder("Acme", "Docker New", new DateTime(2026, 3, 1, 12, 0, 0));
+        CreateProjectFolder("Acme", "Docker Kubernetes Old", new DateTime(2025, 12, 1, 12, 0, 0));
+        CreateProjectFolder("Acme", "Docker Kubernetes New", new DateTime(2026, 3, 1, 12, 0, 0));
+        CreateProjectFolder("Acme", "Docker Only New", new DateTime(2026, 3, 15, 12, 0, 0));
         CreateProjectFolder("Acme", "React New", new DateTime(2026, 4, 1, 12, 0, 0));
 
         var searcher = new DirectorySearcher(_tempRoot);
-        var results = searcher.Search(new SearchOptions(["Docker", "Kubernetes"], CreatedAfter: new DateOnly(2026, 1, 1)));
 
-        var match = Assert.Single(results);
-        Assert.Equal("Docker New", match.Name);
+        var allMode = searcher.Search(
+            new SearchOptions(["Docker", "Kubernetes"], CreatedAfter: new DateOnly(2026, 1, 1)));
+        var allMatch = Assert.Single(allMode);
+        Assert.Equal("Docker Kubernetes New", allMatch.Name);
+
+        var anyMode = searcher.Search(
+            new SearchOptions(
+                ["Docker", "Kubernetes"],
+                CreatedAfter: new DateOnly(2026, 1, 1),
+                MatchMode: TermMatchMode.Any));
+        Assert.Equal(["Docker Only New", "Docker Kubernetes New"], anyMode.Select(r => r.Name));
     }
 
     [Fact]

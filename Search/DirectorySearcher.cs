@@ -113,7 +113,8 @@ public sealed class DirectorySearcher
                             return false;
                         }
 
-                        if (options.SearchTerms.Count > 0 && !MatchesAnyTerm(entry.FileName, options.SearchTerms))
+                        if (options.SearchTerms.Count > 0 &&
+                            !MatchesTerms(entry.FileName, options.SearchTerms, options.MatchMode))
                         {
                             return false;
                         }
@@ -204,7 +205,8 @@ public sealed class DirectorySearcher
         {
             foreach (var project in company.Projects)
             {
-                if (options.SearchTerms.Count > 0 && !MatchesAnyTerm(project.Name.AsSpan(), options.SearchTerms))
+                if (options.SearchTerms.Count > 0 &&
+                    !MatchesTerms(project.Name.AsSpan(), options.SearchTerms, options.MatchMode))
                 {
                     continue;
                 }
@@ -280,8 +282,24 @@ public sealed class DirectorySearcher
         return false;
     }
 
-    private static bool MatchesAnyTerm(ReadOnlySpan<char> folderName, IReadOnlyList<string> searchTerms)
+    private static bool MatchesTerms(
+        ReadOnlySpan<char> folderName,
+        IReadOnlyList<string> searchTerms,
+        TermMatchMode matchMode)
     {
+        if (matchMode == TermMatchMode.All)
+        {
+            for (int i = 0; i < searchTerms.Count; i++)
+            {
+                if (!folderName.Contains(searchTerms[i], StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
         for (int i = 0; i < searchTerms.Count; i++)
         {
             if (folderName.Contains(searchTerms[i], StringComparison.OrdinalIgnoreCase))
