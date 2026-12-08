@@ -25,7 +25,8 @@ public sealed record SearchOptions(
     string? RootDirectoryOverride = null,
     bool RefreshCache = false,
     bool DisableCache = false,
-    TermMatchMode MatchMode = TermMatchMode.All);
+    TermMatchMode MatchMode = TermMatchMode.All,
+    int? CreatedYear = null);
 
 /// <summary>
 /// Result of parsing command-line arguments into <see cref="SearchOptions"/>.

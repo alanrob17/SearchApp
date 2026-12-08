@@ -199,4 +199,48 @@ public sealed class DirectorySearcherTests : IDisposable
             new DateTimeOffset(2026, 1, 11, 5, 0, 0, TimeSpan.Zero),
             DirectorySearcher.GetExclusiveAfterUtcCutoff(afterDate, minusFive));
     }
+
+    [Fact]
+    public void Search_CreatedYear_ReturnsProjectsFromStartOfYearOnwards()
+    {
+        CreateProjectFolder("Acme", "Late 2019", new DateTime(2019, 12, 31, 23, 30, 0));
+        CreateProjectFolder("Acme", "Early 2020", new DateTime(2020, 1, 1, 0, 30, 0));
+        CreateProjectFolder("Acme", "Mid 2020", new DateTime(2020, 6, 15, 12, 0, 0));
+        CreateProjectFolder("Beta", "Late 2025", new DateTime(2025, 12, 31, 23, 30, 0));
+        CreateProjectFolder("Beta", "Early 2026", new DateTime(2026, 1, 1, 0, 30, 0));
+
+        var searcher = new DirectorySearcher(_tempRoot);
+        var results = searcher.Search(new SearchOptions([], CreatedYear: 2020));
+
+        Assert.Equal(["Early 2026", "Late 2025", "Mid 2020", "Early 2020"], results.Select(r => r.Name));
+    }
+
+    [Fact]
+    public void Search_CombinedTermsAndCreatedYear_AppliesBothFilters()
+    {
+        CreateProjectFolder("Acme", "Agentic AI 2019", new DateTime(2019, 11, 1, 12, 0, 0));
+        CreateProjectFolder("Acme", "Agentic AI 2020", new DateTime(2020, 5, 1, 12, 0, 0));
+        CreateProjectFolder("Acme", "Docker 2025", new DateTime(2025, 6, 1, 12, 0, 0));
+        CreateProjectFolder("Acme", "Agentic AI 2026", new DateTime(2026, 2, 1, 12, 0, 0));
+
+        var searcher = new DirectorySearcher(_tempRoot);
+        var results = searcher.Search(new SearchOptions(["Agentic", "AI"], CreatedYear: 2020));
+
+        Assert.Equal(["Agentic AI 2026", "Agentic AI 2020"], results.Select(r => r.Name));
+    }
+
+    [Fact]
+    public void GetYearStartUtc_RespectsTimeZoneOffset()
+    {
+        var plusEleven = TimeZoneInfo.CreateCustomTimeZone("UTC+11", TimeSpan.FromHours(11), "UTC+11", "UTC+11");
+        var minusFive = TimeZoneInfo.CreateCustomTimeZone("UTC-5", TimeSpan.FromHours(-5), "UTC-5", "UTC-5");
+
+        Assert.Equal(
+            new DateTimeOffset(2019, 12, 31, 13, 0, 0, TimeSpan.Zero),
+            DirectorySearcher.GetYearStartUtc(2020, plusEleven));
+
+        Assert.Equal(
+            new DateTimeOffset(2020, 1, 1, 5, 0, 0, TimeSpan.Zero),
+            DirectorySearcher.GetYearStartUtc(2020, minusFive));
+    }
 }

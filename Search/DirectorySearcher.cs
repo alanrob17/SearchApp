@@ -55,29 +55,53 @@ public sealed class DirectorySearcher
             throw new DirectoryNotFoundException($"Root directory not found: '{_rootDirectory}'.");
         }
 
-        DateTimeOffset? createdAfterUtcCutoff = options.CreatedAfter is DateOnly afterDate
-            ? GetExclusiveAfterUtcCutoff(afterDate)
-            : null;
+        DateTimeOffset? minCreatedUtc = null;
 
-        return !_cacheEnabled || options.DisableCache
-            ? SearchStreaming(options, createdAfterUtcCutoff)
-            : SearchWithIncrementalIndex(options, createdAfterUtcCutoff);
-    }
-
-    internal static DateTimeOffset GetExclusiveAfterUtcCutoff(DateOnly afterDate, TimeZoneInfo? timeZone = null)
-    {
-        timeZone ??= TimeZoneInfo.Local;
-        var nextDayLocal = afterDate.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
-        if (timeZone.IsInvalidTime(nextDayLocal))
+        if (options.CreatedYear is int year)
         {
-            nextDayLocal = nextDayLocal.AddHours(1);
+            if (year is < 1 or > 9999)
+            {
+                throw new ArgumentOutOfRangeException(nameof(options), year, "Year must be between 1 and 9999.");
+            }
+
+            minCreatedUtc = GetYearStartUtc(year);
         }
 
-        var offset = timeZone.GetUtcOffset(nextDayLocal);
-        return new DateTimeOffset(nextDayLocal, offset).ToUniversalTime();
+        if (options.CreatedAfter is DateOnly afterDate)
+        {
+            var afterCutoff = GetExclusiveAfterUtcCutoff(afterDate);
+            minCreatedUtc = minCreatedUtc is DateTimeOffset existing && existing > afterCutoff
+                ? existing
+                : afterCutoff;
+        }
+
+        return !_cacheEnabled || options.DisableCache
+            ? SearchStreaming(options, minCreatedUtc)
+            : SearchWithIncrementalIndex(options, minCreatedUtc);
     }
 
-    private SearchResult SearchStreaming(SearchOptions options, DateTimeOffset? createdAfterUtcCutoff)
+    internal static DateTimeOffset GetStartOfDayUtc(DateOnly date, TimeZoneInfo? timeZone = null)
+    {
+        timeZone ??= TimeZoneInfo.Local;
+        var localMidnight = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
+        if (timeZone.IsInvalidTime(localMidnight))
+        {
+            localMidnight = localMidnight.AddHours(1);
+        }
+
+        var offset = timeZone.GetUtcOffset(localMidnight);
+        return new DateTimeOffset(localMidnight, offset).ToUniversalTime();
+    }
+
+    internal static DateTimeOffset GetExclusiveAfterUtcCutoff(DateOnly afterDate, TimeZoneInfo? timeZone = null) =>
+        GetStartOfDayUtc(afterDate.AddDays(1), timeZone);
+
+    internal static DateTimeOffset GetYearStartUtc(int year, TimeZoneInfo? timeZone = null) =>
+        GetStartOfDayUtc(new DateOnly(year, 1, 1), timeZone);
+
+    private SearchResult SearchStreaming(
+        SearchOptions options,
+        DateTimeOffset? minCreatedUtc)
     {
         var companies = new FileSystemEnumerable<(string Name, string FullPath)>(
             _rootDirectory,
@@ -119,7 +143,7 @@ public sealed class DirectorySearcher
                             return false;
                         }
 
-                        if (createdAfterUtcCutoff is DateTimeOffset cutoff && entry.CreationTimeUtc < cutoff)
+                        if (minCreatedUtc is DateTimeOffset minUtc && entry.CreationTimeUtc < minUtc)
                         {
                             return false;
                         }
@@ -142,7 +166,9 @@ public sealed class DirectorySearcher
             new SearchStats(UsedCache: false, CompaniesCached: 0, CompaniesScanned: companiesScanned));
     }
 
-    private SearchResult SearchWithIncrementalIndex(SearchOptions options, DateTimeOffset? createdAfterUtcCutoff)
+    private SearchResult SearchWithIncrementalIndex(
+        SearchOptions options,
+        DateTimeOffset? minCreatedUtc)
     {
         var normalizedRoot = SearchIndexStore.NormalizeRootPath(_rootDirectory);
         var cacheFilePath = SearchIndexStore.GetCacheFilePath(_rootDirectory, _cacheDirectory);
@@ -211,7 +237,7 @@ public sealed class DirectorySearcher
                     continue;
                 }
 
-                if (createdAfterUtcCutoff is DateTimeOffset cutoff && project.CreatedUtc < cutoff)
+                if (minCreatedUtc is DateTimeOffset minUtc && project.CreatedUtc < minUtc)
                 {
                     continue;
                 }

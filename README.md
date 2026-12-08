@@ -15,7 +15,7 @@ By default, multi-term searches match project directories containing **all** phr
 - `<terms>`: One or more search phrases separated by `|` (use double quotes for phrases containing spaces).
 - `--all`, `--and`: Match project names containing **all** search terms (default).
 - `--any`, `--or`: Match project names containing **any** of the search terms.
-- `-d`, `--after <date>`: Return projects created after `<date>`. Accepted formats: `yyyy-MM-dd`, `dd-MM-yyyy`, `d/M/yyyy`, `yyyy/M/d`.
+- `-d`, `--after <date>`: Filter by year (`yyyy`: projects created from `<yyyy>-01-01` onwards, e.g. `2020`) or full date (`yyyy-MM-dd`, `dd-MM-yyyy`, `d/M/yyyy`, `yyyy/M/d`: projects created after `<date>`).
 - `-r`, `--root <path>`: Override the root directory configured in `appsettings.json`.
 - `--refresh`: Force a full rescan and rebuild the local incremental index cache.
 - `--no-cache`: Bypass the local incremental index cache and stream directly from disk.
@@ -33,14 +33,20 @@ Search "Agentic|AI" --any
 # Explicit --all / --and
 Search "ASP.Net Core|Docker" --all
 
-# Projects created after a date
+# Projects created from 2020-01-01 onwards
+Search -d 2020
+
+# Combine search terms with a year filter (2020-01-01 onwards)
+Search "Agentic|AI" -d 2020
+
+# Projects created after a specific date
 Search -d 2026-01-01
 
 # Combine search terms with a date filter
 Search "ASP.Net Core|Docker" --any -d 01-01-2026
 
 # Override the root training folder
-Search "Docker" -r D:\Training
+Search "Docker" -r Y:\Training
 
 # Force rebuilding the local cache
 Search "Docker" --refresh
@@ -53,7 +59,7 @@ Default settings live in `Search/appsettings.json`:
 ```json
 {
   "Search": {
-    "RootDirectory": "G:\\Training",
+    "RootDirectory": "Z:\\Training",
     "ExcludedFolders": [
       "_Training_CleanUp",
       "Youtube"

@@ -72,6 +72,11 @@ public static class Program
             parts.Add($"terms ({modeLabel}): {string.Join(", ", options.SearchTerms)}");
         }
 
+        if (options.CreatedYear is int year)
+        {
+            parts.Add($"created from {year:D4}-01-01 onwards");
+        }
+
         if (options.CreatedAfter is DateOnly afterDate)
         {
             parts.Add($"created after {afterDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}");
@@ -86,7 +91,7 @@ public static class Program
         Console.WriteLine("  <terms>              One or more search phrases separated by '|' (e.g. \"Agentic|AI\")");
         Console.WriteLine("  --all, --and         Match project names containing all terms (default)");
         Console.WriteLine("  --any, --or          Match project names containing any of the terms");
-        Console.WriteLine("  -d, --after <date>   Filter projects created after <date> (yyyy-MM-dd, dd-MM-yyyy, dd/MM/yyyy)");
+        Console.WriteLine("  -d, --after <date>   Filter by year (yyyy: from yyyy-01-01 onwards) or date (yyyy-MM-dd, dd-MM-yyyy, dd/MM/yyyy: created after)");
         Console.WriteLine("  -r, --root <path>    Override the root training directory from appsettings.json");
         Console.WriteLine("  --refresh            Force a full rescan and rebuild the local search index cache");
         Console.WriteLine("  --no-cache           Bypass the local search index cache for this run");

@@ -218,4 +218,25 @@ public sealed class IncrementalCacheTests : IDisposable
             ["Agentic AI Systems", "Agentic Patterns", "AI Foundations"],
             anyResults.Projects.Select(p => p.Name));
     }
+
+    [Fact]
+    public void SearchWithStats_CreatedYear_QueriesWarmCacheWithoutRescanning()
+    {
+        CreateProjectFolder("Acme", "Docker 2024", new DateTimeOffset(2024, 6, 1, 10, 0, 0, TimeSpan.Zero));
+        CreateProjectFolder("Acme", "Docker 2025", new DateTimeOffset(2025, 6, 1, 10, 0, 0, TimeSpan.Zero));
+        CreateProjectFolder("Beta", "Kubernetes 2025", new DateTimeOffset(2025, 9, 1, 10, 0, 0, TimeSpan.Zero));
+        CreateProjectFolder("Beta", "Docker 2026", new DateTimeOffset(2026, 6, 1, 10, 0, 0, TimeSpan.Zero));
+
+        var searcher = CreateCachedSearcher();
+
+        var first = searcher.SearchWithStats(new SearchOptions([], CreatedYear: 2025));
+        Assert.Equal(2, first.Stats.CompaniesScanned);
+        Assert.Equal(0, first.Stats.CompaniesCached);
+        Assert.Equal(["Docker 2026", "Kubernetes 2025", "Docker 2025"], first.Projects.Select(p => p.Name));
+
+        var warm = searcher.SearchWithStats(new SearchOptions(["Docker"], CreatedYear: 2025));
+        Assert.Equal(0, warm.Stats.CompaniesScanned);
+        Assert.Equal(2, warm.Stats.CompaniesCached);
+        Assert.Equal(["Docker 2026", "Docker 2025"], warm.Projects.Select(p => p.Name));
+    }
 }

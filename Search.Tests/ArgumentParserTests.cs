@@ -209,4 +209,44 @@ public sealed class ArgumentParserTests
         Assert.False(result.IsSuccess);
         Assert.Contains("Cannot combine", result.ErrorMessage);
     }
+
+    [Theory]
+    [InlineData("-d", "2025", 2025)]
+    [InlineData("--after", "2026", 2026)]
+    public void Parse_YearOnlyFilter_SetsCreatedYearAndLeavesCreatedAfterNull(string flag, string rawYear, int expectedYear)
+    {
+        var result = ArgumentParser.Parse([flag, rawYear]);
+
+        Assert.True(result.IsSuccess);
+        Assert.Empty(result.Options!.SearchTerms);
+        Assert.Equal(expectedYear, result.Options.CreatedYear);
+        Assert.Null(result.Options.CreatedAfter);
+    }
+
+    [Fact]
+    public void Parse_CombinedTermsAndYearInEitherOrder_ParsesBoth()
+    {
+        var termsFirst = ArgumentParser.Parse(["Agentic|AI", "-d", "2025"]);
+        var yearFirst = ArgumentParser.Parse(["-d", "2025", "Agentic|AI"]);
+
+        Assert.True(termsFirst.IsSuccess);
+        Assert.True(yearFirst.IsSuccess);
+        Assert.Equal(["Agentic", "AI"], termsFirst.Options!.SearchTerms);
+        Assert.Equal(2025, termsFirst.Options.CreatedYear);
+        Assert.Null(termsFirst.Options.CreatedAfter);
+        Assert.Equal(termsFirst.Options.SearchTerms, yearFirst.Options!.SearchTerms);
+        Assert.Equal(termsFirst.Options.CreatedYear, yearFirst.Options.CreatedYear);
+    }
+
+    [Theory]
+    [InlineData("202")]
+    [InlineData("20265")]
+    [InlineData("0000")]
+    public void Parse_InvalidYearValue_ReturnsError(string rawYear)
+    {
+        var result = ArgumentParser.Parse(["-d", rawYear]);
+
+        Assert.False(result.IsSuccess);
+        Assert.Contains("Invalid date", result.ErrorMessage);
+    }
 }

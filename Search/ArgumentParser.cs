@@ -23,6 +23,7 @@ public static class ArgumentParser
         var searchTerms = new List<string>();
         var seenTerms = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         DateOnly? createdAfter = null;
+        int? createdYear = null;
         string? rootOverride = null;
         bool refreshCache = false;
         bool disableCache = false;
@@ -81,10 +82,19 @@ public static class ArgumentParser
                 {
                     return new ArgumentParseResult(
                         null,
-                        ErrorMessage: "Missing date value for -d. Expected format: yyyy-MM-dd or dd-MM-yyyy.");
+                        ErrorMessage: "Missing date value for -d. Expected format: yyyy, yyyy-MM-dd, or dd-MM-yyyy.");
                 }
 
                 var dateValue = args[++i];
+                if (dateValue.Length == 4 &&
+                    int.TryParse(dateValue, NumberStyles.None, CultureInfo.InvariantCulture, out int parsedYear) &&
+                    parsedYear is >= 1 and <= 9999)
+                {
+                    createdYear = parsedYear;
+                    createdAfter = null;
+                    continue;
+                }
+
                 if (!DateOnly.TryParseExact(
                     dateValue,
                     SupportedDateFormats,
@@ -94,10 +104,11 @@ public static class ArgumentParser
                 {
                     return new ArgumentParseResult(
                         null,
-                        ErrorMessage: $"Invalid date '{dateValue}'. Expected format: yyyy-MM-dd or dd-MM-yyyy.");
+                        ErrorMessage: $"Invalid date '{dateValue}'. Expected format: yyyy, yyyy-MM-dd, or dd-MM-yyyy.");
                 }
 
                 createdAfter = parsedDate;
+                createdYear = null;
                 continue;
             }
 
@@ -128,7 +139,7 @@ public static class ArgumentParser
             }
         }
 
-        if (searchTerms.Count == 0 && createdAfter is null)
+        if (searchTerms.Count == 0 && createdAfter is null && createdYear is null)
         {
             return new ArgumentParseResult(null, ShowHelp: true);
         }
@@ -140,6 +151,7 @@ public static class ArgumentParser
                 rootOverride,
                 refreshCache,
                 disableCache,
-                matchMode ?? TermMatchMode.All));
+                matchMode ?? TermMatchMode.All,
+                createdYear));
     }
 }
