@@ -22,7 +22,7 @@ public static class ResultsPrinter
         foreach (var item in searchResults)
         {
             var formattedDate = item.CreateDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
-            output.WriteLine($"{formattedDate} - [{item.Company}] {item.Name}");
+            output.WriteLine($"{formattedDate} - {item.Name}");
         }
     }
 }

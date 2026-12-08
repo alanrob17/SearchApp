@@ -16,7 +16,7 @@ public sealed class ResultsPrinterTests
     }
 
     [Fact]
-    public void Print_SingleAndDoubleDigitDates_FormatsDeterministicallyWithCompanyAndName()
+    public void Print_SingleAndDoubleDigitDates_FormatsDeterministically()
     {
         var results = new List<TrainingProject>
         {
@@ -37,7 +37,7 @@ public sealed class ResultsPrinterTests
 
         var lines = writer.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
         Assert.Equal(2, lines.Length);
-        Assert.Equal("25/12/2026 - [Acme] Kubernetes", lines[0]);
-        Assert.Equal("05/02/2026 - [Pluralsight] ASP.Net Core", lines[1]);
+        Assert.Equal("25/12/2026 - Kubernetes", lines[0]);
+        Assert.Equal("05/02/2026 - ASP.Net Core", lines[1]);
     }
 }
